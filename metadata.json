@@ -1,0 +1,6 @@
+{
+  "name": "Pixel Physics Drop",
+  "description": "A physics playground where you drop shapes in Pixel Art or Smooth rendering modes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

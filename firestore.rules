@@ -1,0 +1,112 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() { return request.auth != null; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isAdmin() { return isSignedIn() && request.auth.token.email_verified == true && request.auth.token.email == 'alistevemail12yt@gmail.com'; }
+
+    function isValidUserPublic(data) {
+      return data.keys().hasAll(['displayName', 'createdAt']) &&
+             data.keys().size() <= 3 &&
+             data.displayName is string && data.displayName.size() > 0 && data.displayName.size() <= 100 &&
+             (!('searchTerms' in data) || (data.searchTerms is list && data.searchTerms.size() <= 20)) &&
+             data.createdAt == request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if true;
+      allow list: if true;
+      
+      allow create: if isSignedIn() &&
+                    isValidId(userId) &&
+                    request.auth.uid == userId &&
+                    request.auth.token.email_verified == true &&
+                    isValidUserPublic(incoming());
+
+      allow update: if isSignedIn() &&
+                    request.auth.uid == userId &&
+                    (
+                      incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'searchTerms']) &&
+                      incoming().displayName is string && incoming().displayName.size() > 0 && incoming().displayName.size() <= 100 &&
+                      (!('searchTerms' in incoming()) || (incoming().searchTerms is list && incoming().searchTerms.size() <= 20)) &&
+                      incoming().createdAt == existing().createdAt
+                    );
+    }
+
+    function isValidContraption(data) {
+       return data.keys().hasAll(['authorId', 'authorName', 'name', 'data', 'createdAt']) &&
+              data.keys().size() >= 5 && data.keys().size() <= 8 &&
+              data.authorId == request.auth.uid &&
+              data.authorName is string && data.authorName.size() <= 100 &&
+              data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+              data.data is string && data.data.size() > 0 && data.data.size() <= 500000 &&
+              (!('isPrivate' in data) || data.isPrivate is bool) &&
+              (!('pin' in data) || (data.pin is string && data.pin.size() <= 20)) &&
+              (!('likesCount' in data) || (data.likesCount is number && data.likesCount == 0)) &&
+              data.createdAt == request.time;
+    }
+
+    match /contraptions/{contraptionId} {
+      allow get: if true;
+      allow list: if true;
+
+      allow create: if isSignedIn() &&
+                    isValidId(contraptionId) &&
+                    request.auth.token.email_verified == true &&
+                    isValidContraption(incoming()) &&
+                    exists(/databases/$(database)/documents/users/$(request.auth.uid));
+                    
+      allow delete: if isSignedIn() &&
+                    (existing().authorId == request.auth.uid || isAdmin());
+                    
+      allow update: if isSignedIn() &&
+                    (
+                      (
+                        existing().authorId == request.auth.uid &&
+                        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'data', 'isPrivate', 'pin']) &&
+                        incoming().name is string && incoming().name.size() > 0 && incoming().name.size() <= 100 &&
+                        incoming().data is string && incoming().data.size() > 0 && incoming().data.size() <= 500000 &&
+                        (!('isPrivate' in incoming()) || incoming().isPrivate is bool) &&
+                        (!('pin' in incoming()) || (incoming().pin is string && incoming().pin.size() <= 20)) &&
+                        incoming().authorId == existing().authorId &&
+                        incoming().createdAt == existing().createdAt
+                      )
+                      ||
+                      (
+                        incoming().diff(existing()).affectedKeys().hasOnly(['likesCount']) &&
+                        incoming().likesCount is number &&
+                        (incoming().likesCount == existing().get('likesCount', 0) + 1 || incoming().likesCount == existing().get('likesCount', 0) - 1)
+                      )
+                    );
+    }
+    match /system/{docId} {
+      allow get: if true;
+      allow list: if false;
+      allow write: if isAdmin();
+    }
+    match /userModeration/{userId} {
+      allow read: if true;
+      allow write: if isAdmin() || (isSignedIn() && userId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['warnings']));
+    }
+    
+    function isValidUserProgress(data) {
+       return (!('points' in data) || (data.points is number)) &&
+              (!('unlockedAutounfix' in data) || (data.unlockedAutounfix is bool)) &&
+              (!('lastClaimDate' in data) || (data.lastClaimDate is string && data.lastClaimDate.size() <= 20)) &&
+              (!('currentStreak' in data) || (data.currentStreak is number)) &&
+              (!('dailyGiftsSent' in data) || (data.dailyGiftsSent is number)) &&
+              (!('lastGiftDate' in data) || (data.lastGiftDate is string && data.lastGiftDate.size() <= 30));
+    }
+
+    match /userProgress/{userId} {
+      allow read: if true;
+      allow write: if isSignedIn() && isValidUserProgress(incoming());
+    }
+  }
+}

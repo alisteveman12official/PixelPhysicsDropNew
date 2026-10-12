@@ -1,0 +1,82 @@
+{
+  "entities": {
+    "UserPublic": {
+      "title": "User Profile",
+      "description": "Public profile info for a user",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "searchTerms": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["displayName", "createdAt"]
+    },
+    "Contraption": {
+      "title": "Physics Contraption",
+      "description": "A saved contraption of physics objects.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "name": { "type": "string" },
+        "data": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorName", "name", "data", "createdAt"]
+    },
+    "SystemState": {
+      "title": "System State",
+      "description": "A global system configuration and state.",
+      "type": "object",
+      "properties": {
+        "isFrozen": { "type": "boolean" },
+        "message": { "type": "string" },
+        "adminUids": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["isFrozen"]
+    },
+    "UserModeration": {
+      "title": "User Moderation",
+      "description": "Moderation status for a user",
+      "type": "object",
+      "properties": {
+        "isBanned": { "type": "boolean" },
+        "banReason": { "type": "string" },
+        "warnings": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "UserProgress": {
+      "title": "User Progress",
+      "description": "Progress tracking for a user",
+      "type": "object",
+      "properties": {
+        "points": { "type": "number" },
+        "unlockedAutounfix": { "type": "boolean" },
+        "lastClaimDate": { "type": "string" },
+        "currentStreak": { "type": "number" }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPublic" },
+      "description": "User profiles which are searchable by other users"
+    },
+    "/contraptions/{contraptionId}": {
+      "schema": { "$ref": "#/entities/Contraption" },
+      "description": "A collection of contraptions for matching and discovering creations"
+    },
+    "/system/{systemId}": {
+      "schema": { "$ref": "#/entities/SystemState" },
+      "description": "Global system state"
+    },
+    "/userModeration/{userId}": {
+      "schema": { "$ref": "#/entities/UserModeration" },
+      "description": "Moderation status for a user"
+    },
+    "/userProgress/{userId}": {
+      "schema": { "$ref": "#/entities/UserProgress" },
+      "description": "Progress tracking for a user"
+    }
+  }
+}
